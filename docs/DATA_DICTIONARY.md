@@ -1,6 +1,6 @@
 # Diccionario de datos
 
-La definición ejecutable está en `infra/postgres/migrations/001_initial.sql`. Este esquema es objetivo y aún no está conectado al modo demo.
+La definición ejecutable está en `infra/postgres/migrations/001_initial.sql` a `003_live_fixture_snapshots.sql`. El modo real usa snapshots append-only; el modo demo permanece aislado.
 
 ## Identidad
 
@@ -22,6 +22,9 @@ La definición ejecutable está en `infra/postgres/migrations/001_initial.sql`. 
 | `injuries`, `suspensions` | Conocimiento point-in-time; no reemplaza historial |
 | `match_events`, `*_match_statistics` | Eventos y estadísticas con procedencia |
 | `weather_snapshots` | Pronóstico conocido a cada hora |
+| `provider_payload_snapshots` | Payload crudo inmutable; puede conservar ligas históricas fuera de la allowlist |
+| `live_fixture_snapshots` | Fixture normalizado por ingesta, con `league_id`, temporada y estado para filtrar el dashboard |
+| `live_dashboard_snapshots` | Respuesta auditada del dashboard después de aplicar allowlists |
 
 ## Mercado y modelado
 

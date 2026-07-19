@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { attachOdds, canonicalTeamName, localDayUtcRange, normalizeFixture, summarizeOdds } from './live-data.mjs';
+import { attachOdds, canonicalTeamName, filterAllowedFixtures, localDayUtcRange, normalizeFixture, resolveCurrentSeason, summarizeOdds } from './live-data.mjs';
+import { parseLiveConfiguration } from './live-config.mjs';
 import { createPostgresStore } from './storage/postgres.mjs';
 import { localDate } from './scheduler.mjs';
 
@@ -12,6 +13,15 @@ const rawOdds = {id:'event',sport_key:'soccer_brazil_campeonato',commence_time:'
   {key:'a',title:'Casa A',last_update:'2026-07-18T18:00:00Z',markets:[{key:'h2h',outcomes:[{name:'Flamengo',price:2.1},{name:'Draw',price:3.2},{name:'Palmeiras',price:3.6}]}]},
   {key:'b',title:'Casa B',last_update:'2026-07-18T18:02:00Z',markets:[{key:'h2h',outcomes:[{name:'Flamengo',price:2.2},{name:'Draw',price:3.1},{name:'Palmeiras',price:3.5}]}]},
 ]};
+const configuration = parseLiveConfiguration({
+  API_FOOTBALL_LEAGUE_IDS:'1,71',
+  API_FOOTBALL_ALLOWED_STATUSES:'NS,TBD,1H,HT,2H,ET,BT,P,LIVE',
+});
+const fixtureWith = ({league = 1,status = 'NS'} = {}) => normalizeFixture({
+  ...rawFixture,
+  fixture:{...rawFixture.fixture,status:{...rawFixture.fixture.status,short:status}},
+  league:{...rawFixture.league,id:league,name:league === 1 ? 'World Cup' : 'Other League'},
+});
 
 describe('live football normalization', () => {
   it('canonicalizes provider-specific team suffixes', () => {
@@ -28,6 +38,31 @@ describe('live football normalization', () => {
     const fixture = normalizeFixture(rawFixture);
     expect(fixture.provider).toBe('API-Football');
     expect(fixture.home.name).toBe('Flamengo');
+    expect(fixture).toMatchObject({league_id:71,league_name:'Serie A',season:2026,status_short:'NS'});
+  });
+
+  it('rejects an Australian league outside the allowlist', () => {
+    expect(filterAllowedFixtures([fixtureWith({league:188})],configuration)).toEqual([]);
+  });
+
+  it('accepts the World Cup with league_id 1', () => {
+    expect(filterAllowedFixtures([fixtureWith({league:1})],configuration)).toHaveLength(1);
+  });
+
+  it('does not show a finished fixture', () => {
+    expect(filterAllowedFixtures([fixtureWith({league:1,status:'FT'})],configuration)).toEqual([]);
+  });
+
+  it('shows a not-started fixture', () => {
+    expect(filterAllowedFixtures([fixtureWith({league:1,status:'NS'})],configuration)).toHaveLength(1);
+  });
+
+  it('selects the current season that contains the requested date', () => {
+    const payload = {response:[{seasons:[
+      {year:2025,start:'2025-08-01',end:'2026-05-31',current:true},
+      {year:2026,start:'2026-06-01',end:'2026-12-31',current:true},
+    ]}]};
+    expect(resolveCurrentSeason(payload,'2026-07-18')).toBe(2026);
   });
 
   it('computes best prices and consensus no-vig probabilities', () => {

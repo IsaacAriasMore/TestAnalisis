@@ -84,6 +84,10 @@ export interface LiveOddsMarket {
 export interface LiveFixture {
   id: string;
   provider: string;
+  league_id: number;
+  league_name: string;
+  season: number;
+  status_short: string;
   kickoff: string;
   timestamp: number;
   status: { short:string; long:string; elapsed:number | null };
@@ -101,6 +105,7 @@ export interface LiveDashboardData {
   timezone: string;
   fetchedAt: string;
   cache: 'hit' | 'miss';
+  filters: { leagueIds:number[]; allowedStatuses:string[] };
   sources: {
     fixtures: { provider:string; live:boolean; count:number; cache:'hit'|'miss' };
     odds: { provider:string; configured:boolean; available:boolean; matched:number; failures:number };

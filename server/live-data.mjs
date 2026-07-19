@@ -40,6 +40,10 @@ export const localDayUtcRange = (date, timezone) => {
 export const normalizeFixture = (item) => ({
   id:String(item.fixture.id),
   provider:'API-Football',
+  league_id:Number(item.league.id),
+  league_name:item.league.name,
+  season:Number(item.league.season),
+  status_short:item.fixture.status?.short || 'NS',
   kickoff:item.fixture.date,
   timestamp:Number(item.fixture.timestamp),
   status:{ short:item.fixture.status?.short || 'NS', long:item.fixture.status?.long || 'Programado', elapsed:item.fixture.status?.elapsed ?? null },
@@ -50,6 +54,23 @@ export const normalizeFixture = (item) => ({
   referee:item.fixture.referee || null,
   odds:null,
 });
+
+export const resolveCurrentSeason = (payload, targetDate) => {
+  const seasons = (payload?.response || []).flatMap(item => item.seasons || []).filter(season => season?.current === true && Number.isInteger(Number(season.year)));
+  if (!seasons.length) return null;
+  const timestamp = new Date(`${targetDate}T12:00:00Z`).getTime();
+  const containing = seasons.filter(season => {
+    const start = Date.parse(season.start || '');
+    const end = Date.parse(season.end || '');
+    return Number.isFinite(start) && Number.isFinite(end) && start <= timestamp && timestamp <= end + 86_399_999;
+  });
+  return Number((containing.length ? containing : seasons).sort((a,b) => Number(b.year) - Number(a.year))[0].year);
+};
+
+export const filterAllowedFixtures = (fixtures, configuration) => fixtures.filter(fixture =>
+  configuration.leagueIdSet.has(String(fixture.league_id ?? fixture.league?.id)) &&
+  configuration.allowedStatusSet.has(String(fixture.status_short ?? fixture.status?.short)),
+);
 
 const marketSummary = (event, marketKey) => {
   const books = (event.bookmakers || []).flatMap(bookmaker => (bookmaker.markets || [])

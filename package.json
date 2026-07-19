@@ -7,7 +7,7 @@
     "dev": "concurrently -k \"npm:dev:api\" \"npm:dev:web\"",
     "dev:web": "vite --host 127.0.0.1",
     "dev:api": "node --watch server/index.mjs",
-    "build": "tsc --noEmit && vite build",
+    "build": "node server/scripts/build.mjs",
     "check": "npm run test && npm run build",
     "db:migrate": "node server/scripts/migrate.mjs",
     "preview": "vite preview --host 127.0.0.1",

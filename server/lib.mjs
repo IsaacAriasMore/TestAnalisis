@@ -1,11 +1,12 @@
 const RETRYABLE_STATUS = new Set([408, 425, 429, 500, 502, 503, 504]);
 
 export class ProviderError extends Error {
-  constructor(provider, status = 502) {
+  constructor(provider, status = 502, providerCode = null) {
     super(`${provider} no está disponible temporalmente`);
     this.name = 'ProviderError';
     this.provider = provider;
     this.status = status;
+    this.providerCode = providerCode;
   }
 }
 

@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { createLiveService } from './live-service.mjs';
+import { LiveConfigurationError } from './live-config.mjs';
 import { ProviderError, readQuery } from './lib.mjs';
 
 export const createLiveRouter = (environment = process.env, suppliedService = null) => {
@@ -17,6 +18,9 @@ export const createLiveRouter = (environment = process.env, suppliedService = nu
       res.set('Cache-Control', 'private, max-age=30');
       res.json({ ...result.value, cache:result.cache });
     } catch (error) {
+      if (error instanceof LiveConfigurationError) return res.status(error.status).json({
+        error:error.code,message:error.publicMessage,configurationErrors:error.errors,requestId:req.requestId,
+      });
       const status = error instanceof ProviderError ? error.status : 502;
       res.status(status === 424 ? 424 : 502).json({
         error:status === 424 ? 'provider_not_configured' : 'provider_error',
@@ -36,6 +40,9 @@ export const createLiveRouter = (environment = process.env, suppliedService = nu
       res.set('Cache-Control', 'private, max-age=120');
       res.json({ ...result.value, cache:result.cache });
     } catch (error) {
+      if (error instanceof LiveConfigurationError) return res.status(error.status).json({
+        error:error.code,message:error.publicMessage,configurationErrors:error.errors,requestId:req.requestId,
+      });
       const status = error instanceof ProviderError ? error.status : 502;
       res.status(status === 424 ? 424 : 502).json({ error:status === 424 ? 'provider_not_configured' : 'provider_error', message:'No fue posible cargar la inteligencia del partido.', requestId:req.requestId });
     }

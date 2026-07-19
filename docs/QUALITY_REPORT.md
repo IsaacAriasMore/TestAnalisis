@@ -4,8 +4,9 @@ Fecha de referencia: 18 de julio de 2026.
 
 ## Verificado localmente
 
-- 23 pruebas automatizadas pasan.
+- 35 pruebas automatizadas pasan.
 - TypeScript estricto y compilación de producción pasan.
+- El build fuerza `NODE_ENV=production` aunque el `.env` local conserve `development` para el servidor.
 - La API responde con request ID, headers defensivos, no-cache en salud y rate limiting.
 - El frontend carga y obtiene el estado de proveedores.
 - El modo real normaliza fixtures, empareja cuotas sin ambigüedad y calcula consenso sin margen por bookmaker.
@@ -25,8 +26,8 @@ Fecha de referencia: 18 de julio de 2026.
 
 ## No verificado todavía
 
-- Datos o claves reales de proveedores.
-- Persistencia y migración sobre PostgreSQL limpio.
+- API-Football respondió con la llave local, pero el plan actual bloquea las temporadas vigentes de 2026; falta validar fixtures con un plan compatible.
+- PostgreSQL alcanzó el servidor configurado, pero la contraseña local fue rechazada; la migración 003 no se aplicó.
 - Entrenamiento, calibración y backtesting walk-forward con datos licenciados.
 - E2E en navegadores y auditoría WCAG 2.2 AA completa.
 - Carga, DAST, restauración de backup, despliegue staging y observabilidad.

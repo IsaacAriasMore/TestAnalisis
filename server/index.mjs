@@ -15,6 +15,13 @@ const port = Number(process.env.PORT || 8787);
 const origins = allowedOrigins();
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const liveService = createLiveService();
+const bootLiveStatus = liveService.status();
+if (process.env.API_FOOTBALL_KEY && !bootLiveStatus.configuration.valid) {
+  console.error(JSON.stringify({
+    event:'live_configuration_invalid',
+    errors:bootLiveStatus.configuration.errors.map(error => error.code),
+  }));
+}
 
 app.disable('x-powered-by');
 app.set('trust proxy', process.env.TRUST_PROXY === 'true' ? 1 : false);
@@ -55,12 +62,14 @@ app.get('/api/health', (_req, res) => {
 
 app.get('/api/providers', (_req, res) => {
   const configured = configuredProviders();
+  const liveStatus = liveService.status();
   res.set('Cache-Control', 'no-store');
   res.json({
-    demo: !process.env.API_FOOTBALL_KEY,
-    liveReady:Boolean(process.env.API_FOOTBALL_KEY),
+    demo: !liveStatus.fixtures,
+    liveReady:liveStatus.fixtures,
     oddsReady:Boolean(process.env.ODDS_API_KEY && process.env.ODDS_SPORT_KEYS),
     storageReady:Boolean(process.env.DATABASE_URL),
+    liveConfiguration:liveStatus.configuration,
     configured,
   });
 });
