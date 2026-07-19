@@ -15,6 +15,10 @@ Plataforma web demostrativa para interpretar mercados de fútbol mediante probab
 - Conversión de cuotas y retirada proporcional de margen cuando existe el libro completo.
 - Guardrails conservadores por incertidumbre, frescura, actividad de cuota y calidad de datos.
 - API privada con CORS allowlist, rate limit, timeouts, backoff y errores saneados.
+- Panel de partidos reales que se activa automáticamente con API-Football.
+- Comparación 1X2 y totales con mejor cuota, casa, hora y consenso proporcional sin margen.
+- Detalle real bajo demanda: últimos cinco partidos, alineaciones, lesiones y lectura etiquetada del proveedor.
+- Persistencia opcional PostgreSQL de payloads crudos y snapshots append-only.
 - Adaptadores opcionales para football-data.org, API-Football y The Odds API.
 - Esquema PostgreSQL objetivo, contenedor, CI y documentación operativa.
 
@@ -51,6 +55,8 @@ Las claves solo se leen en el servidor. Nunca uses el prefijo `VITE_` para secre
 
 Configurar proveedores habilita endpoints de consulta, pero no convierte automáticamente las respuestas en recomendaciones: faltan normalización, persistencia, calibración por liga y validación legal/licenciada.
 
+La guía completa para activar el modo real está en [Activación de datos reales](docs/REAL_TIME_SETUP.md).
+
 ## Producción local en contenedor
 
 ```bash
@@ -78,11 +84,12 @@ Documentación principal:
 - [Runbooks](docs/RUNBOOKS.md)
 - [Informe de calidad](docs/QUALITY_REPORT.md)
 - [Bloqueos de producción](docs/BLOCKERS.md)
+- [Activación de datos reales](docs/REAL_TIME_SETUP.md)
 
 ## Límites explícitos
 
 - No hay autenticación, pagos, afiliación ni ejecución de apuestas.
-- PostgreSQL, Redis, S3, colas y modelado Python están diseñados pero no conectados.
+- PostgreSQL puede conectarse para snapshots crudos; Redis, S3, colas y modelado Python siguen pendientes.
 - No existe backtest real sin un dataset histórico point-in-time con licencia.
 - La UI no inventa una cifra sin margen cuando el dataset demo no incluye el libro completo.
 - La revisión legal, privacidad y juego responsable depende de los países de lanzamiento.

@@ -8,7 +8,8 @@ import {
 import { allSelections, matches } from './data/demo';
 import { matchIntelligence, weightedFormScore } from './data/intelligence';
 import { expectedValue, fairOdds, formatPct, impliedProbability, pairCorrelation, simulateCombined } from './lib/model';
-import type { Market, Match, Selection } from './types';
+import { LiveDashboard } from './LiveDashboard';
+import type { LiveDashboardData, Market, Match, Selection } from './types';
 
 type View = 'Panel' | 'Partidos' | 'Rendimiento' | 'Laboratorio';
 
@@ -171,9 +172,29 @@ function App() {
   const [detail,setDetail]=useState<Selection|null>(null);
   const [sidebar,setSidebar]=useState(false);
   const [notice,setNotice]=useState(true);
-  const [providers,setProviders]=useState<{demo:boolean;configured:string[]}>({demo:true,configured:[]});
+  const [providers,setProviders]=useState<{demo:boolean;liveReady:boolean;oddsReady:boolean;storageReady:boolean;configured:string[]}>({demo:true,liveReady:false,oddsReady:false,storageReady:false,configured:[]});
+  const [dataMode,setDataMode]=useState<'live'|'demo'>('demo');
+  const [liveData,setLiveData]=useState<LiveDashboardData|null>(null);
+  const [liveLoading,setLiveLoading]=useState(false);
+  const [liveError,setLiveError]=useState<string|null>(null);
+  const [liveRefresh,setLiveRefresh]=useState(0);
+  const liveDate=useMemo(()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Costa_Rica',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()),[]);
 
-  useEffect(()=>{fetch('/api/providers').then(r=>r.json()).then(setProviders).catch(()=>undefined)},[]);
+  useEffect(()=>{fetch('/api/providers').then(r=>r.json()).then(value=>{setProviders(value);if(value.liveReady)setDataMode('live')}).catch(()=>undefined)},[]);
+  useEffect(()=>{
+    if(dataMode!=='live'||!providers.liveReady)return;
+    const controller=new AbortController();
+    setLiveLoading(true);setLiveError(null);
+    fetch(`/api/live/dashboard?date=${liveDate}&timezone=America%2FCosta_Rica`,{signal:controller.signal})
+      .then(async response=>{const payload=await response.json();if(!response.ok)throw new Error(payload.message||'No se pudieron cargar los datos reales.');return payload})
+      .then(setLiveData).catch(error=>error.name!=='AbortError'&&setLiveError(error.message)).finally(()=>setLiveLoading(false));
+    return ()=>controller.abort();
+  },[dataMode,providers.liveReady,liveDate,liveRefresh]);
+  useEffect(()=>{
+    if(dataMode!=='live'||!providers.liveReady)return;
+    const interval=window.setInterval(()=>{if(document.visibilityState==='visible')setLiveRefresh(value=>value+1)},60_000);
+    return ()=>window.clearInterval(interval);
+  },[dataMode,providers.liveReady]);
   const selectedIds=useMemo(()=>new Set(selected.map(s=>s.id)),[selected]);
   const toggle=(selection:Selection)=>setSelected(current=>current.some(s=>s.id===selection.id)?current.filter(s=>s.id!==selection.id):current.length>=5?current:[...current,selection]);
   const filtered=useMemo(()=>matches.map(match=>({...match,selections:match.selections.filter(s=>(market==='Todos'||s.market===market)&&(confidence==='Todas'||s.confidence===confidence)&&(query===''||`${match.home} ${match.away} ${s.label}`.toLowerCase().includes(query.toLowerCase())))})).filter(m=>m.selections.length),[market,confidence,query]);
@@ -185,14 +206,15 @@ function App() {
       <div className="brand"><span className="brand-mark"><Activity/></span><div>NEXO<span>BET</span><small>INTELLIGENCE</small></div><button className="sidebar-close" onClick={()=>setSidebar(false)}><X/></button></div>
       <nav aria-label="Navegación principal">{nav.map(item=><button key={item.label} aria-current={view===item.label?'page':undefined} className={view===item.label?'active':''} onClick={()=>{setView(item.label);setSidebar(false)}}><item.icon size={19}/><span>{item.label}</span>{item.label==='Panel'&&<i/>}</button>)}</nav>
       <div className="nav-section"><span>HERRAMIENTAS</span><button onClick={()=>setView('Laboratorio')}><Layers3 size={19}/><span>Constructor</span>{selected.length>0&&<b>{selected.length}</b>}</button><button><Bell size={19}/><span>Alertas</span></button></div>
-      <div className="sidebar-bottom"><div className="model-status"><span><i/> MODELO EN LÍNEA</span><strong>Nexo Core v0.9</strong><small>{providers.demo?'Modo demostración':`${providers.configured.length} fuentes conectadas`}</small></div><button><CircleHelp size={18}/> Centro de ayuda</button><button><Settings2 size={18}/> Configuración</button></div>
+      <div className="sidebar-bottom"><div className="model-status"><span><i/> {dataMode==='live'?'FUENTES EN LÍNEA':'MODELO DEMO'}</span><strong>{dataMode==='live'?'Partidos en tiempo real':'Nexo Core v0.9'}</strong><small>{providers.demo?'Modo demostración':`${providers.configured.length} fuentes conectadas`}</small></div><button><CircleHelp size={18}/> Centro de ayuda</button><button><Settings2 size={18}/> Configuración</button></div>
     </aside>
     <div className="main-frame">
-      <header className="topbar"><button className="menu-button" aria-label="Abrir navegación" onClick={()=>setSidebar(true)}><Menu/></button><div className="search"><Search size={18}/><input aria-label="Buscar equipo, liga o mercado" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar equipo, liga o mercado..."/><kbd>⌘ K</kbd></div><div className="top-actions"><span className="data-mode"><Wifi size={14}/>{providers.demo?'Datos demo':'Datos conectados'}</span><button className="icon-button" aria-label="Alertas"><Bell size={19}/><i/></button><button className="avatar" aria-label="Abrir perfil">NC</button></div></header>
-      <main className={view==='Panel'||view==='Partidos'?'with-builder':''}>
+      <header className="topbar"><button className="menu-button" aria-label="Abrir navegación" onClick={()=>setSidebar(true)}><Menu/></button><div className="search"><Search size={18}/><input aria-label="Buscar equipo, liga o mercado" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar equipo, liga o mercado..."/><kbd>⌘ K</kbd></div><div className="top-actions"><button className={`data-mode ${dataMode}`} disabled={!providers.liveReady} onClick={()=>providers.liveReady&&setDataMode(mode=>mode==='live'?'demo':'live')}><Wifi size={14}/>{dataMode==='live'?'Datos reales':'Datos demo'}</button><button className="icon-button" aria-label="Alertas"><Bell size={19}/><i/></button><button className="avatar" aria-label="Abrir perfil">NC</button></div></header>
+      <main className={(view==='Panel'||view==='Partidos')&&dataMode==='demo'?'with-builder':''}>
         <div className="content-area">
-          {notice&&(view==='Panel'||view==='Partidos')&&<div className="demo-notice"><Info size={16}/><span><b>Entorno demostrativo:</b> partidos, probabilidades y cuotas son datos sintéticos para validar el producto. Conecta una fuente antes de usarlos en decisiones reales.</span><button onClick={()=>setNotice(false)}><X size={15}/></button></div>}
-          {(view==='Panel'||view==='Partidos')&&<>
+          {notice&&dataMode==='demo'&&(view==='Panel'||view==='Partidos')&&<div className="demo-notice"><Info size={16}/><span><b>Entorno demostrativo:</b> partidos, probabilidades y cuotas son datos sintéticos para validar el producto. Conecta una fuente antes de usarlos en decisiones reales.</span><button onClick={()=>setNotice(false)}><X size={15}/></button></div>}
+          {(view==='Panel'||view==='Partidos')&&dataMode==='live'&&<LiveDashboard data={liveData} loading={liveLoading} error={liveError} onRefresh={()=>setLiveRefresh(value=>value+1)}/>}
+          {(view==='Panel'||view==='Partidos')&&dataMode==='demo'&&<>
             <div className="page-heading dashboard"><div><span className="eyebrow">SÁBADO 18 DE JULIO</span><h1>{view==='Panel'?'Centro de inteligencia':'Todos los partidos'}</h1><p>{view==='Panel'?'El modelo ha detectado oportunidades con ventaja probabilística.':'Explora cada encuentro y compara sus mercados disponibles.'}</p></div><button className="outline-button"><Settings2 size={17}/> Personalizar</button></div>
             {view==='Panel'&&<><div className="metric-grid"><div className="kpi accent"><span>OPORTUNIDADES</span><strong>{allSelections.length}</strong><small><i/> 6 con confianza alta</small><Target/></div><div className="kpi"><span>VALOR MEDIO</span><strong>+{formatPct(avgEdge,1)}</strong><small>Sobre cuota disponible</small><TrendingUp/></div><div className="kpi"><span>CALIDAD DE DATOS</span><strong>90.3%</strong><small>4 ligas analizadas</small><Database/></div><div className="kpi"><span>MODELO</span><strong>0.041</strong><small>Error de calibración</small><BrainCircuit/></div></div>
               <section className="top-opportunities"><div className="section-heading"><div><span className="eyebrow"><Sparkles size={13}/> SELECCIÓN DEL MODELO</span><h2>Mejor valor ahora</h2></div><span>Actualizado hace 4 min</span></div><div className="top-grid">{topPicks.map((s,i)=>{const m=matches.find(x=>x.id===s.matchId)!;return <button className="top-pick" key={s.id} onClick={()=>setDetail(s)}><span className="rank">0{i+1}</span><div className="top-match"><span>{m.flag} {m.league}</span><strong>{m.home} — {m.away}</strong></div><div className="top-label"><span>{marketIcons[s.market]} {s.market}</span><strong>{s.label}</strong></div><div className="top-numbers"><div><small>PROB.</small><strong>{formatPct(s.probability)}</strong></div><div><small>CUOTA</small><strong>{s.odds.toFixed(2)}</strong></div><div><small>VALOR</small><strong className="green">+{formatPct(expectedValue(s.probability,s.odds),1)}</strong></div></div><ChevronRight/></button>})}</div></section></>}
@@ -201,7 +223,7 @@ function App() {
           </>}
           {view==='Rendimiento'&&<PerformanceView/>}{view==='Laboratorio'&&<LabView/>}
         </div>
-        {(view==='Panel'||view==='Partidos')&&<Builder selections={selected} onRemove={id=>setSelected(x=>x.filter(s=>s.id!==id))} onClear={()=>setSelected([])}/>}
+        {(view==='Panel'||view==='Partidos')&&dataMode==='demo'&&<Builder selections={selected} onRemove={id=>setSelected(x=>x.filter(s=>s.id!==id))} onClear={()=>setSelected([])}/>}
       </main>
     </div>
     {sidebar&&<div className="mobile-overlay" onClick={()=>setSidebar(false)}/>}

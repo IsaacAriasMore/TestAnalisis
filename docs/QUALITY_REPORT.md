@@ -4,10 +4,11 @@ Fecha de referencia: 18 de julio de 2026.
 
 ## Verificado localmente
 
-- 16 pruebas automatizadas pasan.
+- 23 pruebas automatizadas pasan.
 - TypeScript estricto y compilación de producción pasan.
 - La API responde con request ID, headers defensivos, no-cache en salud y rate limiting.
 - El frontend carga y obtiene el estado de proveedores.
+- El modo real normaliza fixtures, empareja cuotas sin ambigüedad y calcula consenso sin margen por bookmaker.
 - El banner demo, la procedencia del modelo y la limitación de margen son visibles.
 - Monte Carlo es reproducible con semilla y no asume independencia para factores compartidos.
 
@@ -20,6 +21,7 @@ Fecha de referencia: 18 de julio de 2026.
 - Correlación, simulación determinista y bloqueo de contradicciones.
 - Guardrails de publicación con incertidumbre, calidad y frescura.
 - Validación de parámetros, allowlist de orígenes, reintentos y saneamiento de errores.
+- Conversión de fecha local de Costa Rica a ventana UTC, nombres canónicos y persistencia desactivable.
 
 ## No verificado todavía
 

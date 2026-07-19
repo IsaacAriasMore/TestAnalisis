@@ -65,3 +65,67 @@ export interface SimulationResult {
   blocked: boolean;
   warnings: string[];
 }
+
+export interface LiveOddsOutcome {
+  label: string;
+  point: number | null;
+  odds: number;
+  bookmaker: string;
+  lastUpdate: string | null;
+  consensusProbability: number | null;
+}
+
+export interface LiveOddsMarket {
+  key: 'h2h' | 'totals';
+  bookmakerCount: number;
+  outcomes: LiveOddsOutcome[];
+}
+
+export interface LiveFixture {
+  id: string;
+  provider: string;
+  kickoff: string;
+  timestamp: number;
+  status: { short:string; long:string; elapsed:number | null };
+  league: { id:string; name:string; country:string; logo:string | null; flag:string | null; season:number; round:string | null };
+  home: { id:string; name:string; logo:string | null; goals:number | null; winner:boolean | null };
+  away: { id:string; name:string; logo:string | null; goals:number | null; winner:boolean | null };
+  venue: { name:string | null; city:string | null };
+  referee: string | null;
+  odds: { source:string; sportKey:string; lastUpdate:string | null; markets:LiveOddsMarket[] } | null;
+}
+
+export interface LiveDashboardData {
+  mode: 'live';
+  date: string;
+  timezone: string;
+  fetchedAt: string;
+  cache: 'hit' | 'miss';
+  sources: {
+    fixtures: { provider:string; live:boolean; count:number; cache:'hit'|'miss' };
+    odds: { provider:string; configured:boolean; available:boolean; matched:number; failures:number };
+  };
+  warnings: string[];
+  fixtures: LiveFixture[];
+}
+
+export interface LiveFixtureAnalysis {
+  mode: 'live';
+  fixture: string;
+  fetchedAt: string;
+  coverage: Record<string, boolean>;
+  homeForm: Array<{id:string;date:string;league:string;home:string;away:string;homeGoals:number|null;awayGoals:number|null;status:string}>;
+  awayForm: Array<{id:string;date:string;league:string;home:string;away:string;homeGoals:number|null;awayGoals:number|null;status:string}>;
+  lineups: Array<{
+    team:{id:string;name:string;logo:string|null}; formation:string|null; coach:{id:string;name:string;photo:string|null}|null;
+    starters:Array<{id:string;name:string;number:number|null;position:string|null;grid:string|null}>;
+    substitutes:Array<{id:string;name:string;number:number|null;position:string|null}>;
+  }>;
+  injuries: Array<{player:{id:string;name:string;photo:string|null};team:{id:string;name:string;logo:string|null};reason:string;type:string|null}>;
+  providerPrediction: {
+    source:string; advice:string|null; winner:{id:string;name:string;comment:string|null}|null; winOrDraw:boolean|null;
+    underOver:string|null; goals:Record<string,string>|null; percentages:Record<string,string>|null;
+    comparison:Record<string,unknown>|null; notice:string;
+  } | null;
+  providerOddsAvailable: boolean;
+}

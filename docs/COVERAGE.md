@@ -5,8 +5,8 @@ Matriz preliminar. La cobertura, precio y derechos cambian por contrato y deben 
 | Proveedor | Uso previsto | Equipo | Jugador | Alineaciones | xG | Cuotas | Estado en esta entrega |
 |---|---|---:|---:|---:|---:|---:|---|
 | football-data.org | Calendario y resultados | Básico | Limitado | No | No | No | Adaptador opcional |
-| API-Football | Partidos, estadísticas y alineaciones | Sí, según plan | Sí, según plan | Sí | Verificar | Parcial | Adaptador opcional |
-| The Odds API | Cuotas por región y mercado | N/A | Según mercado | N/A | N/A | Sí | Adaptador opcional |
+| API-Football | Partidos, estadísticas y alineaciones | Sí, según plan | Sí, según plan | Sí | Verificar | Parcial | Integrado; requiere llave |
+| The Odds API | Cuotas por región y mercado | N/A | Según mercado | N/A | N/A | Sí | Integrado; requiere llave y ligas |
 | StatsBomb Open Data | Investigación histórica | Sí | Sí | Sí | Sí | No | No integrado |
 | Open-Meteo | Clima | N/A | N/A | N/A | N/A | N/A | Pendiente |
 

@@ -6,11 +6,15 @@ import path from 'node:path';
 import fs from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { allowedOrigins, createRateLimiter, fetchJsonWithRetry, ProviderError, readQuery } from './lib.mjs';
+import { createLiveRouter } from './live-router.mjs';
+import { createLiveService } from './live-service.mjs';
+import { startLiveScheduler } from './scheduler.mjs';
 
 const app = express();
 const port = Number(process.env.PORT || 8787);
 const origins = allowedOrigins();
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const liveService = createLiveService();
 
 app.disable('x-powered-by');
 app.set('trust proxy', process.env.TRUST_PROXY === 'true' ? 1 : false);
@@ -52,8 +56,16 @@ app.get('/api/health', (_req, res) => {
 app.get('/api/providers', (_req, res) => {
   const configured = configuredProviders();
   res.set('Cache-Control', 'no-store');
-  res.json({ demo: configured.length === 0, configured });
+  res.json({
+    demo: !process.env.API_FOOTBALL_KEY,
+    liveReady:Boolean(process.env.API_FOOTBALL_KEY),
+    oddsReady:Boolean(process.env.ODDS_API_KEY && process.env.ODDS_SPORT_KEYS),
+    storageReady:Boolean(process.env.DATABASE_URL),
+    configured,
+  });
 });
+
+app.use('/api/live', createLiveRouter(process.env, liveService));
 
 app.get('/api/live/fixtures', async (req, res) => {
   const competition = readQuery(req.query.competition || 'PL', /^[A-Z0-9]{2,10}$/, 10);
@@ -181,3 +193,5 @@ app.use((_req, res) => res.status(404).json({ error: 'not_found' }));
 app.listen(port, () => {
   console.log(`NexoBet API escuchando en http://localhost:${port}`);
 });
+
+startLiveScheduler(liveService);
